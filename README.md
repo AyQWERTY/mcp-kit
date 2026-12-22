@@ -26,6 +26,6 @@ Commit your changes. Then run this in the folder of the server:
 uvx copier update --defaults
 ```
 
-The update takes the latest version tag of mcp-kit and keeps your answers. If you and the template changed the same lines, resolve the conflict markers before you commit.
+The update takes the latest version tag of mcp-kit and keeps your answers. It leaves the site-specific code and its tests alone, and changes the shared files. If you and the template changed the same lines of another file, for example `README.md` or `pyproject.toml`, resolve the conflict markers before you commit.
 
 To publish a new version of the template, tag it, for example `v0.2.0`.

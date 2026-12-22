@@ -1,6 +1,20 @@
 _subdirectory: template
 # The `ask` setting of a question needs this version.
 _min_copier_version: "9.19.0"
+# Each server writes these files itself. A copy creates them as a sample, and an update
+# leaves them out.
+_exclude:
+  - |
+    {% if _copier_operation == 'update' %}
+    src/{{ package_name }}/client.py
+    src/{{ package_name }}/formatting.py
+    src/{{ package_name }}/models.py
+    src/{{ package_name }}/parsing.py
+    src/{{ package_name }}/server.py
+    tests/test_formatting.py
+    tests/test_parsing.py
+    tests/test_server.py
+    {% endif %}
 
 project_name:
   type: str
