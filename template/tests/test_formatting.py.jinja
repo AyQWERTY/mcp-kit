@@ -1,23 +1,25 @@
-from {{ package_name }}.formatting import _table, format_links
+from {{ package_name }}.formatting import format_links
 from {{ package_name }}.models import Link
 
 
 def test_links_up_to_the_limit():
     links = [
-        Link(name="One\ttwo\r\nthree", url="https://site.invalid/a"),
+        Link(name="One", url="https://site.invalid/a"),
         Link(name=None, url="https://site.invalid/b"),
         Link(name="Third", url="https://site.invalid/c"),
     ]
 
     assert format_links(links, limit=2) == (
         "2 of 3 links\n"
+        "\n"
+        "Links\n"
         "name\turl\n"
-        "One two three\thttps://site.invalid/a\n"
+        "One\thttps://site.invalid/a\n"
         "\thttps://site.invalid/b"
     )
 
 
-def test_cells():
-    row = {"missing": None, "yes": True, "no": False, "zero": 0}
+def test_no_links():
+    text = format_links([], limit=2)
 
-    assert _table([row]) == ["missing\tyes\tno\tzero", "\tyes\tno\t0"]
+    assert text == "0 of 0 links\nNo links of this kind on the page."

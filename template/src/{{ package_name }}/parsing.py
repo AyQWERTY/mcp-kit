@@ -35,7 +35,4 @@ def parse_links(html: str, page_url: str, kind: Kind) -> list[Link]:
             f"Found no links on {page_url}. The page has none, or it changed or builds "
             "them with JavaScript, so this tool cannot read them. Do not retry."
         )
-    matching = [link for link_kind, link in links if kind in ("all", link_kind)]
-    if not matching:
-        raise ToolError(f"{page_url} has no {kind} links. Call again with kind all.")
-    return matching
+    return [link for link_kind, link in links if kind in ("all", link_kind)]

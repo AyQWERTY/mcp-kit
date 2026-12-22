@@ -61,5 +61,4 @@ def test_page_without_links():
 
 
 def test_page_without_links_of_the_kind():
-    with pytest.raises(ToolError, match="Call again with kind all"):
-        parse_links('<a href="/about">About</a>', PAGE_URL, "external")
+    assert parse_links('<a href="/about">About</a>', PAGE_URL, "external") == []

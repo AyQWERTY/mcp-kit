@@ -47,7 +47,7 @@ def test_call_returns_text_only(network):
     [content] = result.content
     assert isinstance(content, TextContent)
     url = urljoin(client.SITE_URL, "/about")
-    assert content.text == f"1 of 2 links\nname\turl\nAbout us\t{url}"
+    assert content.text == f"1 of 2 links\n\nLinks\nname\turl\nAbout us\t{url}"
     assert result.structured_content is None
     assert network.requests == [("GET", client.SITE_URL, {})]
 
@@ -71,8 +71,10 @@ def test_invalid_argument(network, arguments, rejected):
 def test_nothing_found(network):
     network.handler = lambda request: network.response('<a href="/about">About</a>')
 
-    with pytest.raises(ToolError, match="no external links"):
-        call("list_links", {"kind": "external"})
+    [content] = call("list_links", {"kind": "external"}).content
+
+    assert isinstance(content, TextContent)
+    assert content.text == "0 of 0 links\nNo links of this kind on the page."
 
 
 def test_error_status(network):

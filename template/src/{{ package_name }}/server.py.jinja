@@ -32,7 +32,8 @@ async def list_links(
 
     Returns a line with the number of links shown and found, then a tab-separated
     table with the columns name and url. An empty name means that the link has no
-    text, for example an image link.
+    text, for example an image link. When there are no links of the requested kind,
+    a sentence says so instead of the table.
     """
     html, url = await client.fetch_page()
     return formatting.format_links(parsing.parse_links(html, url, kind), limit)
