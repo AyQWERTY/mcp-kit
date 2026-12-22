@@ -1,0 +1,76 @@
+_subdirectory: template
+# The `ask` setting of a question needs this version.
+_min_copier_version: "9.19.0"
+
+project_name:
+  type: str
+  help: Project name, also the command of the server. It must end in -mcp (for example, example-mcp)
+  # The `-mcp` ending keeps the package name different from every Python keyword,
+  # standard library module and dependency of the server.
+  validator: >-
+    {% if not (project_name | regex_search('^[a-z][a-z0-9]*(-[a-z0-9]+)*-mcp\Z')) %}
+    Use lowercase letters, digits and single hyphens. Start with a letter and end with -mcp.
+    {% endif %}
+
+package_name:
+  type: str
+  default: "{{ project_name | replace('-', '_') }}"
+  when: false
+
+description:
+  type: str
+  help: One-line description of the server
+  validator: >-
+    {% if not description.strip() or description | regex_search('[\x00-\x1f\x7f]') %}
+    Enter one line of text.
+    {% endif %}
+
+site_name:
+  type: str
+  help: Name of the website or service that the server wraps
+  validator: >-
+    {% if not site_name.strip() or site_name | regex_search('[\x00-\x1f\x7f]') %}
+    Enter one line of text.
+    {% endif %}
+
+site_url:
+  type: str
+  help: URL of that website or service
+  validator: >-
+    {% if not (site_url | regex_search('^https?://[^\s<>()"\\\\]+\Z')) %}
+    Enter a URL that starts with http:// or https://, without spaces, quotes or brackets.
+    {% endif %}
+
+github_owner:
+  type: str
+  help: GitHub user or organization that will own the repository
+  validator: >-
+    {% if not (github_owner | regex_search('^[A-Za-z0-9]+(-[A-Za-z0-9]+)*\Z')) %}
+    Use the account name only: letters, digits and single hyphens.
+    {% endif %}
+
+copyright_holder:
+  type: str
+  help: Copyright holder for the MIT license
+  validator: >-
+    {% if not copyright_holder.strip() or copyright_holder | regex_search('[\x00-\x1f\x7f]') %}
+    Enter one line of text.
+    {% endif %}
+
+# Recorded in the answers file at creation, so that an update keeps the first year.
+copyright_year:
+  type: int
+  default: "{{ '%Y' | strftime }}"
+  ask: false
+
+_message_after_copy: |
+  Created {{ project_name }}. Next steps:
+
+    cd "{{ _copier_conf.dst_path }}"
+    git init
+    uv run pytest
+    git add .
+    git commit -m "chore: create project"
+
+  `uv run pytest` writes uv.lock. Commit it with the other files.
+  Then replace the sample tool in src/{{ package_name }}/. AGENTS.md has the rules.

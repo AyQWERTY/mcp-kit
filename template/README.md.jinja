@@ -1,0 +1,33 @@
+{#- An answer must show as typed. The first filter escapes Markdown and HTML syntax. The second one
+    escapes what starts a list or a rule at the beginning of a line. -#}
+{%- macro md(text) -%}
+{{ text | trim | regex_replace('([\\\\`*_<>\\[\\]#&~$])', '\\\\\\1') | regex_replace('^(\\d+(?=[.)](?: |$))|(?=[-+]))', '\\1\\\\') }}
+{%- endmacro -%}
+# {{ project_name }}
+
+{{ md(description) }}
+
+This MCP server connects your MCP client to [{{ md(site_name) }}]({{ site_url }}).
+
+## Tools
+
+- `list_links`: list the links on the page at the site URL (all, internal or external).
+
+## Install
+
+You need [uv](https://docs.astral.sh/uv/) and [Git](https://git-scm.com/). Add the server to your MCP client configuration:
+
+```json
+{
+  "mcpServers": {
+    "{{ project_name[:-4] }}": {
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/{{ github_owner }}/{{ project_name }}", "{{ project_name }}"]
+    }
+  }
+}
+```
+
+The format of this file can differ between MCP clients. In Zed, the key is `context_servers` instead of `mcpServers`.
+
+This project is not affiliated with {{ md(site_name) }}.

@@ -1,0 +1,11 @@
+from . import http
+
+SITE_URL = {{ site_url | to_json(ensure_ascii=False) }}
+
+
+async def fetch_page() -> tuple[str, str]:
+    """Return the HTML of the page and its URL after redirects."""
+    async with http.new_session() as session:
+        response = await http.send(session, "GET", SITE_URL)
+    http.check_status(response)
+    return response.text, response.url

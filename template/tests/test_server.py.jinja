@@ -1,0 +1,82 @@
+import asyncio
+from urllib.parse import urljoin
+
+import pytest
+from fastmcp import Client
+from fastmcp.exceptions import ToolError
+from mcp.types import TextContent
+
+from {{ package_name }} import client
+from {{ package_name }}.server import mcp
+
+PAGE = """
+<a href="/about">About
+    us</a>
+<a href="/contact">Contact</a>
+<a href="https://external.invalid/">Elsewhere</a>
+"""
+
+
+def call(tool, arguments):
+    async def run():
+        async with Client(mcp) as session:
+            return await session.call_tool(tool, arguments)
+
+    return asyncio.run(run())
+
+
+def test_tool_list():
+    async def run():
+        async with Client(mcp) as session:
+            return await session.list_tools()
+
+    [tool] = asyncio.run(run())
+
+    assert tool.name == "list_links"
+    assert tool.annotations
+    assert tool.annotations.read_only_hint
+    assert tool.annotations.open_world_hint
+    assert tool.output_schema is None
+
+
+def test_call_returns_text_only(network):
+    network.handler = lambda request: network.response(PAGE)
+
+    result = call("list_links", {"kind": "internal", "limit": 1})
+
+    [content] = result.content
+    assert isinstance(content, TextContent)
+    url = urljoin(client.SITE_URL, "/about")
+    assert content.text == f"1 of 2 links\nname\turl\nAbout us\t{url}"
+    assert result.structured_content is None
+    assert network.requests == [("GET", client.SITE_URL, {})]
+
+
+@pytest.mark.parametrize(
+    ("arguments", "rejected"),
+    [
+        ({"kind": "images"}, "kind"),
+        ({"limit": 0}, "limit"),
+        ({"limit": 101}, "limit"),
+        ({"colour": "red"}, "colour"),
+    ],
+)
+def test_invalid_argument(network, arguments, rejected):
+    with pytest.raises(ToolError, match=rejected):
+        call("list_links", arguments)
+
+    assert network.requests == []
+
+
+def test_nothing_found(network):
+    network.handler = lambda request: network.response('<a href="/about">About</a>')
+
+    with pytest.raises(ToolError, match="no external links"):
+        call("list_links", {"kind": "external"})
+
+
+def test_error_status(network):
+    network.handler = lambda request: network.response(PAGE, status=404)
+
+    with pytest.raises(ToolError, match="HTTP 404"):
+        call("list_links", {})

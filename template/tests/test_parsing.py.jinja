@@ -1,0 +1,65 @@
+import pytest
+from fastmcp.exceptions import ToolError
+
+from {{ package_name }}.models import Link
+from {{ package_name }}.parsing import parse_links
+
+PAGE_URL = "https://site.invalid/section/page?id=1"
+PAGE = """
+<a href="article">Relative</a>
+<a href="https://SITE.invalid/top">Same host</a>
+<a href="//other.invalid/logo"><img src="logo.png"></a>
+<a href="mailto:nobody@site.invalid">Mail</a>
+<a href="http://[broken">Broken</a>
+<a>No target</a>
+"""
+RELATIVE = Link(name="Relative", url="https://site.invalid/section/article")
+SAME_HOST = Link(name="Same host", url="https://SITE.invalid/top")
+OTHER_HOST = Link(name=None, url="https://other.invalid/logo")
+
+
+@pytest.mark.parametrize(
+    ("kind", "links"),
+    [
+        ("all", [RELATIVE, SAME_HOST, OTHER_HOST]),
+        ("internal", [RELATIVE, SAME_HOST]),
+        ("external", [OTHER_HOST]),
+    ],
+)
+def test_links_of_one_kind(kind, links):
+    assert parse_links(PAGE, PAGE_URL, kind) == links
+
+
+def test_base_resolves_relative_links():
+    page = '<base href="//other.invalid/sub/"><a href="article">Relative</a>'
+    moved = Link(name="Relative", url="https://other.invalid/sub/article")
+
+    # The host of the page decides the kind, not the host of the base.
+    assert parse_links(page, PAGE_URL, "external") == [moved]
+
+
+def test_malformed_base_is_ignored():
+    page = '<base href="http://[broken"><a href="article">Relative</a>'
+
+    assert parse_links(page, PAGE_URL, "all") == [RELATIVE]
+
+
+def test_name_from_elements_inside_a_link():
+    page = (
+        '<a href="/a"><b>Title</b><i>Price</i>'
+        "<script>track()</script><style>b {}</style></a>"
+    )
+
+    [link] = parse_links(page, PAGE_URL, "all")
+
+    assert link.name == "Title Price"
+
+
+def test_page_without_links():
+    with pytest.raises(ToolError, match="Found no links"):
+        parse_links("<p>Nothing here</p>", PAGE_URL, "all")
+
+
+def test_page_without_links_of_the_kind():
+    with pytest.raises(ToolError, match="Call again with kind all"):
+        parse_links('<a href="/about">About</a>', PAGE_URL, "external")

@@ -1,0 +1,38 @@
+from importlib.metadata import version
+from typing import Annotated
+
+from fastmcp import FastMCP
+from mcp.types import ToolAnnotations
+from pydantic import Field
+
+from . import client, formatting, parsing
+from .models import Kind
+
+READ_ONLY = ToolAnnotations(read_only_hint=True, open_world_hint=True)
+
+mcp = FastMCP(
+    name="{{ project_name }}",
+    version=version("{{ project_name }}"),
+    instructions={{ ("Tools for " ~ site_name ~ " (" ~ site_url ~ "). " ~ description) | to_json(ensure_ascii=False) }},
+    on_duplicate="error",
+)
+
+
+@mcp.tool(annotations=READ_ONLY, output_schema=None)
+async def list_links(
+    kind: Annotated[
+        Kind,
+        Field(description="internal: same host as the page. external: other hosts."),
+    ] = "all",
+    limit: Annotated[
+        int, Field(ge=1, le=100, description="Highest number of links to return")
+    ] = 20,
+) -> str:
+    """List the links on the page at the site URL, in page order.
+
+    Returns a line with the number of links shown and found, then a tab-separated
+    table with the columns name and url. An empty name means that the link has no
+    text, for example an image link.
+    """
+    html, url = await client.fetch_page()
+    return formatting.format_links(parsing.parse_links(html, url, kind), limit)
