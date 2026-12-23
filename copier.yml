@@ -81,10 +81,19 @@ _message_after_copy: |
   Created {{ project_name }}. Next steps:
 
     cd "{{ _copier_conf.dst_path }}"
-    git init
+    git init -b main
     uv run pytest
     git add .
     git commit -m "chore: create project"
 
   `uv run pytest` writes uv.lock. Commit it with the other files.
   Then replace the sample tool in src/{{ package_name }}/. AGENTS.md has the rules.
+
+  The `docs` workflow publishes a reference page of the tools on GitHub Pages. After
+  the repository exists on GitHub, turn Pages on once, or the workflow fails. Choose
+  Settings > Pages > Source: GitHub Actions, or run this command:
+
+    gh api -X POST repos/{{ github_owner }}/{{ project_name }}/pages -f build_type=workflow
+
+  If the `docs` workflow ran before you turned Pages on, it failed. Open it on the
+  Actions page and choose Re-run all jobs.
